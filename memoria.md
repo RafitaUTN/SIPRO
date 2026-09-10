@@ -163,3 +163,14 @@ La prueba de integración se niega a operar contra URLs remotas. Las operaciones
 - Commit funcional publicado: `9718ceb` (`fix: habilitar visibilidad segura de contraseñas`).
 - Respaldo cifrado y keep-alive del mismo commit finalizados en verde: ejecuciones `33973799903` y `33973801281`.
 - Release público `v1.2.3` generado por GitHub Actions en la ejecución `33973823219`; `RELEASES`, paquete Squirrel, instalador y ZIP fueron cargados correctamente.
+
+## Trabajo incorporado en 1.2.4
+
+- La edición de productos permite modificar `stock` directamente con un campo numérico entero no negativo y las teclas de dirección.
+- La persistencia de esa edición se trasladó a la RPC atómica `sipro_actualizar_producto`: bloquea el producto, actualiza todos sus campos y, si el stock cambió, registra un único movimiento de ajuste con el valor anterior y el nuevo. No se modificaron registros existentes durante las pruebas.
+- Los errores estructurados de Supabase/Electron se normalizan antes de llegar a la interfaz; ya no se presenta el mensaje `No se pudo guardar: [object Object]`.
+- Tras siete horas sin interacción, SIPRO muestra un modal coherente con el resto de la interfaz. “Sí, extender sesión” renueva la sesión de Supabase y conserva la pantalla actual; “No, cerrar sesión” cierra la sesión y vuelve al login de forma segura.
+- Antes del cambio de esquema se guardó una copia local de producción en `BD_SUPABASE_PRODUCCION`, ignorada por Git. La RPC se probó mediante una transacción revertida y la prueba funcional no dejó productos ni movimientos temporales.
+- Validación: contrato 15/15, `npm audit` sin vulnerabilidades, empaquetado Squirrel/ZIP correcto y recorridos Electron de desarrollo y empaquetado (stock, extender sesión y cerrar sesión) sin errores de renderer.
+- Commit funcional publicado: `a0569a9` (`feat: extender sesión inactiva y ajustar stock`). Release pública `v1.2.4`: `https://github.com/RafitaUTN/SIPRO/releases/tag/v1.2.4`.
+- Workflow de release en verde: `https://github.com/RafitaUTN/SIPRO/actions/runs/34541869830`; incluye pruebas, empaquetado y publicación de `RELEASES`, instalador, paquete Squirrel y ZIP.
