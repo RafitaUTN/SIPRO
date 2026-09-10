@@ -50,6 +50,24 @@ test('la base está aislada, usa RLS y el stock se modifica atómicamente', () =
   assert.doesNotMatch(sql, /create table public\.(usuarios|productos|categorias)\s/i);
 });
 
+test('editar un producto ajusta el stock de forma atómica y conserva su trazabilidad', () => {
+  const migration = read('supabase/migrations/20260910215655_actualizar_producto_stock_atomico.sql');
+  const model = read('SRC/db/productoModel.js');
+  const view = read('SRC/js/CRUDPRODUCTO.js');
+
+  assert.match(migration, /create or replace function public\.sipro_actualizar_producto/);
+  assert.match(migration, /for update/);
+  assert.match(migration, /tipo_movimiento, cantidad, usuario_id, nota/);
+  assert.match(migration, /'ajuste'/);
+  assert.match(migration, /abs\(resultado\.stock - anterior\.stock\)/);
+  assert.match(migration, /revoke all on function public\.sipro_actualizar_producto/);
+  assert.match(model, /supabase\.rpc\('sipro_actualizar_producto'/);
+  assert.doesNotMatch(model, /\.update\(\{ codigodebarra, nombre, precio, categoria_id/);
+  assert.match(view, /id="stock"[^>]*min="0" step="1"/);
+  assert.match(view, /form\.querySelector\('#stock'\)\.readOnly = false/);
+  assert.doesNotMatch(view, /readOnly = Boolean\(producto\?\.id\)/);
+});
+
 test('ningún secreto de servicio se usa en el runtime de la aplicación', () => {
   const runtime = [read('SRC/db/supabaseClient.js'), read('SRC/index.js'), read('forge.config.js')].join('\n');
   assert.doesNotMatch(runtime, /SERVICE_ROLE|sb_secret_/i);
@@ -85,6 +103,13 @@ test('los errores técnicos se convierten en mensajes claros para la persona usu
     mensajeParaUsuario({ message: 'PostgrestError PGRST116 stack at request', code: 'PGRST116' }),
     'No fue posible completar la operación. Inténtalo de nuevo.'
   );
+  assert.equal(
+    mensajeParaUsuario({ code: 'PGRST202' }, 'No se pudo guardar el producto.'),
+    'No se pudo guardar el producto.'
+  );
+  const main = read('SRC/index.js');
+  assert.match(main, /const normalizarErrorIpc/);
+  assert.match(main, /throw normalizarErrorIpc\(error\)/);
 });
 
 test('la navegación prepara la vista sin pantalla blanca y la actualización usa el modal SIPRO', () => {
@@ -118,10 +143,10 @@ test('el respaldo programado cifra datos y la migración nunca sobrescribe el le
   assert.match(ignore, /CREDENCIALES_PRODUCCION\.md/);
 });
 
-test('la distribución 1.2.3 apunta únicamente al proyecto de producción autorizado', () => {
+test('la distribución 1.2.4 apunta únicamente al proyecto de producción autorizado', () => {
   const env = read('SRC/helpers/loadEnv.js');
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.2.3');
+  assert.equal(pkg.version, '1.2.4');
   assert.match(env, /ndrcwqcqtymcjhkcscdp\.supabase\.co/);
   assert.match(env, /sb_publishable_/);
   assert.doesNotMatch(env, /mopgfccvkfyhccvzxmoe/);
@@ -152,4 +177,24 @@ test('los controles de contraseña conservan el botón al reemplazar los iconos'
   assert.match(visibility, /button\.replaceChildren\(icon\)/);
   assert.match(visibility, /field\.type = visible \? 'text' : 'password'/);
   assert.doesNotMatch(users, /fields\.password\.value\s*=\s*usuario/);
+});
+
+test('la inactividad prolongada pide extender sesión antes de degradar la experiencia', () => {
+  const main = read('SRC/index.js');
+  const preload = read('SRC/preload.js');
+  const users = read('SRC/db/usuarioModel.js');
+  const shell = read('SRC/js/appShell.js');
+
+  assert.match(main, /const SESSION_DURATION_MS = 8 \* 60 \* 60 \* 1000/);
+  assert.match(main, /secureHandle\('auth:extend'/);
+  assert.match(main, /usuarioModel\.extenderSesion\(\)/);
+  assert.match(preload, /extendSession: \(\) => ipcRenderer\.invoke\('auth:extend'\)/);
+  assert.match(users, /auth\.refreshSession\(\)/);
+  assert.match(shell, /const SESSION_IDLE_WARNING_MS = 7 \* 60 \* 60 \* 1000/);
+  assert.match(shell, /¿Deseas extender la sesión abierta\?/);
+  assert.match(shell, /Sí, extender sesión/);
+  assert.match(shell, /No, cerrar sesión/);
+  assert.match(shell, /closeOnBackdrop: false/);
+  assert.match(shell, /await window\.electronAPI\.extendSession\(\)/);
+  assert.match(shell, /if \(!extended\) await logout\(\)/);
 });

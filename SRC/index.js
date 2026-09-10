@@ -22,6 +22,7 @@ let activeOperations = 0;
 let lastUserActivity = Date.now();
 let idleInstallTimer = null;
 const UPDATE_IDLE_MS = 2 * 60 * 1000;
+const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
 const exportFolder = path.join(app.getPath('documents'), 'Reportes');
 const generatedExportFiles = new Set();
 
@@ -95,11 +96,23 @@ const assertTrustedSender = (event) => {
   if (!senderPath.startsWith(viewsRoot)) throw new Error('Origen IPC no autorizado');
 };
 
+const normalizarErrorIpc = (error) => {
+  if (error instanceof Error) return error;
+  const message = typeof error?.message === 'string' && error.message.trim()
+    ? error.message.trim()
+    : 'No fue posible completar la operación.';
+  const normalized = new Error(message);
+  if (typeof error?.code === 'string') normalized.code = error.code;
+  return normalized;
+};
+
 const secureHandle = (channel, handler) => ipcMain.handle(channel, async (event, ...args) => {
   assertTrustedSender(event);
   activeOperations += 1;
   try {
     return await handler(event, ...args);
+  } catch (error) {
+    throw normalizarErrorIpc(error);
   } finally {
     activeOperations = Math.max(0, activeOperations - 1);
   }
@@ -121,11 +134,21 @@ const scheduleIdleInstall = () => {
 secureHandle('auth:login', async (_event, { email, password }) => {
   const user = await usuarioModel.validarLogin(email, password);
   if (!user) return null;
-  currentSession = { ...user, permisos: PERMISSIONS[user.rol] || [], expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
+  currentSession = { ...user, permisos: PERMISSIONS[user.rol] || [], expiresAt: Date.now() + SESSION_DURATION_MS };
   return currentSession;
 });
 secureHandle('auth:session', () => currentSession && currentSession.expiresAt > Date.now() ? currentSession : null);
 secureHandle('auth:logout', async () => { currentSession = null; await usuarioModel.cerrarSesion(); await mainWindow.loadFile(path.join(__dirname, 'views/index.html')); return true; });
+secureHandle('auth:extend', async () => {
+  if (!currentSession) throw new Error('La sesión ya no está disponible. Inicia sesión nuevamente.');
+  const refreshedSession = await usuarioModel.extenderSesion();
+  if (refreshedSession.user.id !== currentSession.auth_user_id) {
+    currentSession = null;
+    throw new Error('La sesión no corresponde al usuario actual. Inicia sesión nuevamente.');
+  }
+  currentSession = { ...currentSession, expiresAt: Date.now() + SESSION_DURATION_MS };
+  return { expiresAt: currentSession.expiresAt };
+});
 secureHandle('views:load', async (_event, view) => {
   const allowedViews = new Set(['productos.html', 'usuarios.html', 'registro.html']);
   if (!allowedViews.has(view)) throw new Error('Vista no permitida');

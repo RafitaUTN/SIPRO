@@ -1,7 +1,10 @@
 // src/helpers/notificaciones.js
 function mensajeParaUsuario(errorOMensaje, respaldo = 'No fue posible completar la operación. Inténtalo de nuevo.') {
   const code = String(errorOMensaje?.code || errorOMensaje?.cause?.code || '').toUpperCase();
-  let mensaje = String(errorOMensaje?.message || errorOMensaje || '').trim();
+  const detalle = errorOMensaje?.message || errorOMensaje?.cause?.message || errorOMensaje?.error?.message;
+  let mensaje = typeof detalle === 'string'
+    ? detalle.trim()
+    : (typeof errorOMensaje === 'string' ? errorOMensaje.trim() : '');
 
   // Electron antepone información del canal IPC. Esa información sirve al equipo técnico,
   // pero no ayuda a la persona que está usando la aplicación.

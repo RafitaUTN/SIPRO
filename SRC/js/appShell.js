@@ -9,6 +9,10 @@ let currentView = 'dashboard';
 let navigationId = 0;
 let updateModalVisible = false;
 let lastActivityReport = 0;
+const SESSION_IDLE_WARNING_MS = 7 * 60 * 60 * 1000;
+const SESSION_IDLE_CHECK_MS = 60 * 1000;
+let lastSessionActivity = Date.now();
+let sessionExtensionModalVisible = false;
 
 function showError(message) { if (typeof window.mostrarToast === 'function') window.mostrarToast(message, 'danger', 'No fue posible completar la acción'); }
 function setActive(view) { document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === view)); const [small, large] = titles[view] || ['SIPRO', 'Módulo']; eyebrow.textContent = small; title.textContent = large; }
@@ -110,7 +114,57 @@ async function showView(view) {
 async function loadDashboard() { try { const stats = await window.electronAPI.getDashboardStats(); Object.entries(stats).forEach(([id, value]) => { const node = document.getElementById(id); if (node) node.textContent = String(value); }); const rows = await window.electronAPI.getMovimientos({ page: 1, pageSize: 5 }); const list = document.getElementById('recentActivity'); list.replaceChildren(); if (!rows.data.length) list.innerHTML = '<div class="empty-state">No hay actividad reciente.</div>'; rows.data.forEach(row => { const item = document.createElement('div'); item.className = 'activity-item'; item.innerHTML = `<span class="activity-dot ${row.tipo_movimiento === 'entrada' ? 'entry' : 'exit'}"></span><div><strong>${row.tipo_movimiento === 'entrada' ? 'Entrada' : 'Salida'} de stock</strong><span>${row.cantidad} unidad(es) de ${escapeHtml(row.producto)}</span></div><time>${new Date(row.fecha).toLocaleDateString()}</time>`; list.appendChild(item); }); setConnection('connected'); } catch (error) { console.error('[Dashboard][load]', error); setConnection('degraded'); showError('No fue posible cargar los indicadores del panel. Revisa la conexión e inténtalo nuevamente.'); } }
 function escapeHtml(value) { const node = document.createElement('span'); node.textContent = value; return node.innerHTML; }
 function setConnection(state) { const node = document.getElementById('connectionState'); const labels = { connected: 'Conectado', degraded: 'Conexión degradada' }; node.className = `connection-state ${state}`; node.lastChild.textContent = ` ${labels[state] || 'Sin conexión'}`; }
-async function logout() { sessionStorage.removeItem('siproSession'); await window.electronAPI.logout(); }
+async function logout() { sessionStorage.removeItem('siproSession'); try { await window.electronAPI.logout(); } catch (error) { console.warn('[auth][logout]', error); window.location.href = 'index.html'; } }
+
+function recordSessionActivity() { lastSessionActivity = Date.now(); }
+
+function buildSessionExtensionContent() {
+  return '<div class="session-extension-content"><p>Tu sesión lleva un tiempo sin actividad.</p><p>¿Deseas extender la sesión abierta del sistema para seguir trabajando con normalidad?</p><p class="session-extension-note">Si eliges “No”, SIPRO cerrará la sesión y volverá al inicio de forma segura.</p><p class="session-extension-error" data-session-extension-error role="alert" hidden></p></div>';
+}
+
+function openSessionExtensionModal() {
+  if (sessionExtensionModalVisible || !session || document.body.classList.contains('modal-open')) return;
+  sessionExtensionModalVisible = true;
+  let extended = false;
+  SiproUI.openModal({
+    title: '¿Deseas extender la sesión abierta?',
+    subtitle: 'Inactividad detectada',
+    icon: 'clock-3',
+    content: buildSessionExtensionContent(),
+    submitLabel: 'Sí, extender sesión',
+    cancelLabel: 'No, cerrar sesión',
+    closeOnBackdrop: false,
+    onSubmit: async overlay => {
+      const button = overlay.querySelector('[data-modal-submit]');
+      const errorNode = overlay.querySelector('[data-session-extension-error]');
+      button.disabled = true;
+      button.textContent = 'Extendiendo sesión...';
+      errorNode.hidden = true;
+      try {
+        await window.electronAPI.extendSession();
+        extended = true;
+        recordSessionActivity();
+        SiproUI.closeModal('extended');
+        mostrarToast('La sesión fue extendida correctamente.', 'success', 'Sesión activa');
+      } catch (error) {
+        console.error('[auth][extend]', error);
+        errorNode.textContent = mensajeParaUsuario(error, 'No fue posible extender la sesión. Revisa la conexión o inicia sesión nuevamente.');
+        errorNode.hidden = false;
+        button.disabled = false;
+        button.textContent = 'Sí, extender sesión';
+      }
+    },
+    onClose: async () => {
+      sessionExtensionModalVisible = false;
+      if (!extended) await logout();
+    }
+  });
+}
+
+function checkSessionInactivity() {
+  if (!session || sessionExtensionModalVisible || document.body.classList.contains('modal-open')) return;
+  if (Date.now() - lastSessionActivity >= SESSION_IDLE_WARNING_MS) openSessionExtensionModal();
+}
 
 function buildUpdateContent(version) {
   const wrapper = document.createElement('div');
@@ -170,6 +224,7 @@ function showUpdateModal(status) {
 }
 
 function reportUserActivity() {
+  recordSessionActivity();
   const now = Date.now();
   if (now - lastActivityReport < 10_000) return;
   lastActivityReport = now;
@@ -195,4 +250,5 @@ if (!session) {
   loadDashboard();
   window.electronAPI.onUpdateReady(showUpdateModal);
   window.electronAPI.getUpdateStatus().then(showUpdateModal).catch(error => console.error('[Updates][status]', error));
+  window.setInterval(checkSessionInactivity, SESSION_IDLE_CHECK_MS);
 }

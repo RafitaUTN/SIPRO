@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   login: (email, password) => ipcRenderer.invoke('auth:login', { email, password }),
   getSession: () => ipcRenderer.invoke('auth:session'),
   logout: () => ipcRenderer.invoke('auth:logout'),
+  extendSession: () => ipcRenderer.invoke('auth:extend'),
   loadView: (view) => ipcRenderer.invoke('views:load', view),
   getDashboardStats: () => ipcRenderer.invoke('dashboard:stats'),
   getProductos: (options) => ipcRenderer.invoke('productos:list', options),

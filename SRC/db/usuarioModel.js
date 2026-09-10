@@ -51,6 +51,13 @@ async function cerrarSesion() {
   if (error) throw error;
 }
 
+async function extenderSesion() {
+  const { data, error } = await getSupabase().auth.refreshSession();
+  if (error) throw error;
+  if (!data?.session?.user) throw new Error('No fue posible renovar la sesión');
+  return data.session;
+}
+
 async function getAllUsuarios(options = {}) {
   const page = Math.max(1, Number(options.page) || 1);
   const pageSize = Math.min(100, Math.max(1, Number(options.pageSize) || 10));
@@ -96,4 +103,4 @@ async function deleteUsuario(id) {
   await invokeAdmin('delete', { id: Number(id) });
 }
 
-module.exports = { getAllUsuarios, createUsuario, updateUsuario, deleteUsuario, validarLogin, cerrarSesion, toSafeUser, normalizeEmail };
+module.exports = { getAllUsuarios, createUsuario, updateUsuario, deleteUsuario, validarLogin, cerrarSesion, extenderSesion, toSafeUser, normalizeEmail };

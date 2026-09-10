@@ -97,13 +97,17 @@ const createProducto = async ({ codigodebarra, nombre, precio, stock, categoria_
   return data;
 };
 
-const updateProducto = async (id, { codigodebarra, nombre, precio, categoria_id, stock_minimo = 10 }) => {
-  const { data, error } = await supabase
-    .from('sipro_productos')
-    .update({ codigodebarra, nombre, precio, categoria_id, stock_minimo, actualizado_en: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single();
+const updateProducto = async (id, { codigodebarra, nombre, precio, stock, categoria_id, stock_minimo = 10 }) => {
+  if (!Number.isInteger(stock) || stock < 0) throw new Error('Cantidad de stock inválida');
+  const { data, error } = await supabase.rpc('sipro_actualizar_producto', {
+    p_producto_id: id,
+    p_codigodebarra: codigodebarra,
+    p_nombre: nombre,
+    p_precio: precio,
+    p_stock: stock,
+    p_categoria_id: categoria_id,
+    p_stock_minimo: stock_minimo
+  });
 
   if (error) throw error;
   return data;
