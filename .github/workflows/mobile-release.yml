@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Comprobar autorización de producción
         env:
-          RELEASE_ENABLED: ${{ vars.SIPRO_PRODUCTION_RELEASE_ENABLED }}
+          RELEASE_ENABLED: ${{ vars.SIPRO_MOBILE_PRODUCTION_RELEASE_ENABLED }}
         run: |
           test "$RELEASE_ENABLED" = true || { echo "::error::Publicación de producción deshabilitada."; exit 1; }
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
