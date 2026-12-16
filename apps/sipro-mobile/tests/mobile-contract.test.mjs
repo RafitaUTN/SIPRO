@@ -17,15 +17,19 @@ test('la aplicación Android usa Capacitor y el identificador oficial', () => {
   assert.match(nativeTest, /com\.hotelsilenciodelcampo\.sipro/);
 });
 
-test('el cliente móvil solo expone la clave publicable y no persiste tokens sin almacenamiento seguro', () => {
+test('el cliente móvil solo expone la clave publicable y persiste tokens en almacenamiento seguro nativo', () => {
   const source = read('src/lib/supabase.ts');
-  assert.match(source, /persistSession: false/);
+  const secureStorage = read('src/lib/secureSession.ts');
+  assert.match(source, /persistSession: true/);
+  assert.match(source, /storage: secureStorage/);
+  assert.match(secureStorage, /registerPlugin<SecureSessionPlugin>\('SecureSession'\)/);
+  assert.match(secureStorage, /idleLimitMs = 20 \* 60 \* 1000/);
   assert.match(source, /startAutoRefresh/);
   assert.match(source, /stopAutoRefresh/);
   assert.doesNotMatch(source, /SERVICE_ROLE|sb_secret_/i);
 });
 
-test('la primera fase móvil consulta datos SIPRO sin escrituras directas', () => {
+test('la pantalla principal consulta datos y delega las operaciones de productos', () => {
   const source = read('src/App.tsx');
   assert.match(source, /sipro_productos/);
   assert.match(source, /sipro_movimientos_stock/);

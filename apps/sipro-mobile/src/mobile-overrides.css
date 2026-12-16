@@ -1,0 +1,43 @@
+/* Interacción de la aplicación móvil. */
+.search-row > .scan-button { position:static; width:50px; height:auto; border-radius:10px; }
+.fab.product-fab,.fab.movement-fab { display:flex; align-items:center; justify-content:center; gap:8px; position:fixed; z-index:4; right:18px; bottom:calc(112px + env(safe-area-inset-bottom)); width:auto; height:54px; min-width:0; padding:0 19px; border-radius:28px; font-size:14px; font-weight:800; white-space:nowrap; }
+.fab:disabled,.scan-button:disabled { opacity:.6; cursor:wait; }
+.with-floating-action,.page:has(.product-fab) { padding-bottom:96px; }
+.filter-label,.filter-grid label { display:grid; gap:6px; color:#30473d; font-size:13px; font-weight:700; }
+.filter-label { margin:0 0 16px; }
+select { width:100%; min-height:46px; padding:10px 12px; border:1px solid #b8c9bf; border-radius:10px; color:#17382e; background:#fff; font:inherit; }
+select:focus { outline:3px solid #a7d7c1; border-color:#247b5f; }
+.filter-grid { display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-bottom:14px; }
+.filter-grid input { min-height:44px; padding:9px; }
+.export-button { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:46px; margin:8px 0 15px; border:0; border-radius:10px; color:#fff; font-weight:800; background:#176e53; }
+.export-button:disabled { opacity:.6; }
+.modal-backdrop { position:fixed; z-index:10; inset:0; display:flex; align-items:flex-end; justify-content:center; padding:14px; background:#102d2480; overscroll-behavior:contain; }
+.form-sheet { width:min(100%,540px); max-height:90dvh; overflow:auto; overscroll-behavior:contain; padding:21px 18px calc(22px + env(safe-area-inset-bottom)); border-radius:20px 20px 14px 14px; background:#f7faf8; box-shadow:0 -8px 34px #0003; }
+.sheet-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.sheet-heading h2 { margin:0; font-size:22px; }
+.icon-button { display:grid; place-items:center; width:40px; height:40px; border:0; border-radius:10px; color:#315b4a; background:#e5efe9; }
+.form-sheet form { gap:13px; }
+.form-columns { display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+.barcode-field { display:flex; align-items:flex-end; gap:9px; }
+.barcode-field label { flex:1; min-width:0; }
+.barcode-field .scan-button { flex:0 0 49px; height:49px; border-radius:10px; }
+@media (min-width:600px) { .modal-backdrop { align-items:center; } .form-sheet { border-radius:20px; } }
+
+.product-row { width:100%; text-align:left; color:inherit; cursor:pointer; }
+.product-row:active { background:#e5f1e9; }
+.dialog-actions { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 4px; }
+.dialog-actions > button { flex:1; min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 12px; border:1px solid #b8c9bf; border-radius:10px; color:#19483b; background:#fff; font-weight:700; }
+.dialog-actions > .primary,.dialog-actions > .export-button { color:#fff; background:#176e53; border:0; margin:0; }
+.dialog-actions.vertical { flex-direction:column; }
+.dialog-actions.product-action-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.mobile-update-notice { position:fixed; z-index:100; top:8px; left:8px; right:8px; display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px; background:#19483b; color:white; box-shadow:0 4px 16px #0003; font-size:14px; }
+.mobile-update-notice span { flex:1; }
+.mobile-update-notice button { border:1px solid #ffffff80; border-radius:8px; padding:7px; background:transparent; color:white; cursor:pointer; }
+.product-action-grid > button { flex-direction:column; min-height:88px; gap:7px; text-align:center; line-height:1.25; }
+.product-action-grid > button svg { flex:none; }
+.dialog-actions > .danger { color:#9a2719; background:#ffe8e4; border-color:#e6b2a8; }
+.form-sheet > p { margin:10px 0; }
+.preview-table { max-height:48dvh; overflow:auto; border:1px solid #d5e2d9; border-radius:10px; margin:12px 0; }
+.preview-table table { border-collapse:collapse; min-width:100%; font-size:12px; }
+.preview-table th,.preview-table td { padding:9px; border-bottom:1px solid #d5e2d9; text-align:left; white-space:nowrap; }
+.preview-table th { position:sticky; top:0; background:#dff0e6; }

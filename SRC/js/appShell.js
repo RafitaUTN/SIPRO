@@ -3,7 +3,7 @@ const content = document.getElementById('appContent');
 const title = document.getElementById('viewTitle');
 const eyebrow = document.getElementById('viewEyebrow');
 const dashboardTemplate = document.querySelector('.dashboard-view');
-const titles = { dashboard: ['Resumen', 'Panel de control'], 'productos.html': ['Inventario', 'Gestión de productos'], 'usuarios.html': ['Administración', 'Gestión de usuarios'], 'registro.html': ['Inventario', 'Movimientos de stock'], reportes: ['Análisis', 'Reportes'] };
+const titles = { dashboard: ['Resumen', 'Panel de control'], 'productos.html': ['Inventario', 'Gestión de productos'], 'usuarios.html': ['Administración', 'Gestión de usuarios'], 'registro.html': ['Inventario', 'Movimientos de stock'], reportes: ['Análisis', 'Reportes'], movil: ['Aplicación Android', 'SIPRO móvil'] };
 const viewCache = new Map();
 let currentView = 'dashboard';
 let navigationId = 0;
@@ -17,6 +17,13 @@ let sessionExtensionModalVisible = false;
 function showError(message) { if (typeof window.mostrarToast === 'function') window.mostrarToast(message, 'danger', 'No fue posible completar la acción'); }
 function setActive(view) { document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === view)); const [small, large] = titles[view] || ['SIPRO', 'Módulo']; eyebrow.textContent = small; title.textContent = large; }
 function removeRestrictedItems() { document.querySelectorAll('[data-permission]').forEach(node => { if (!session?.permisos?.includes(node.dataset.permission)) node.remove(); }); }
+
+async function showMobile() {
+  const [info, html] = await Promise.all([window.electronAPI.getMobileDownloadInfo(), window.electronAPI.loadView("movil.html")]);
+  content.innerHTML = html;
+  content.querySelector(".mobile-showcase-qr img").src = info.local ? "../assets/sipro-mobile-qr-local.svg" : "../assets/sipro-mobile-qr.svg";
+  window.lucide?.createIcons({ root: content });
+}
 
 async function showReports() {
   content.innerHTML = `<section class="module-view"><div class="page-intro"><div><p>Exporta información actual del sistema para análisis y respaldo.</p></div></div><div class="report-grid"><article class="surface-card report-card"><i data-lucide="package" class="report-icon" aria-hidden="true"></i><h3>Inventario general</h3><p>Productos, categorías, precios y stock actual.</p><button class="btn btn-primary report-action" data-report="inventory"><i data-lucide="download" aria-hidden="true"></i> Exportar inventario</button></article><article class="surface-card report-card"><i data-lucide="arrow-left-right" class="report-icon" aria-hidden="true"></i><h3>Movimientos</h3><p>Historial de entradas y salidas registradas.</p><button class="btn btn-primary report-action" data-report="movements"><i data-lucide="history" aria-hidden="true"></i> Abrir movimientos</button></article></div><div id="reportStatus" class="inline-status" aria-live="polite"></div></section>`;
@@ -75,6 +82,12 @@ async function showView(view) {
       content.classList.add('dashboard-background');
       window.lucide?.createIcons({ root: content });
       await loadDashboard();
+    } else if (view === 'movil') {
+      window.__siproProductScannerCleanup?.();
+      document.querySelectorAll('[data-view-script]').forEach(node => node.remove());
+      content.classList.remove('dashboard-background');
+      await showMobile();
+      currentView = view;
     } else if (view === 'reportes') {
       window.__siproProductScannerCleanup?.();
       document.querySelectorAll('[data-view-script]').forEach(node => node.remove());
@@ -188,6 +201,19 @@ function showUpdateModal(status) {
     setTimeout(() => showUpdateModal(status), 1_000);
     return;
   }
+  if (status.simulation) {
+    updateModalVisible = true;
+    SiproUI.openModal({
+      title: 'Prueba local de actualización',
+      subtitle: 'Versión ' + status.version,
+      icon: 'download',
+      content: '<p>El escritorio recibió el aviso de una nueva versión desde el servidor local.</p><p>La instalación automática se realiza en la aplicación de escritorio empaquetada.</p>',
+      submitLabel: 'Entendido',
+      onSubmit: () => SiproUI.closeModal(),
+      onClose: () => { updateModalVisible = false; }
+    });
+    return;
+  }
   updateModalVisible = true;
   let installing = false;
   SiproUI.openModal({
@@ -234,6 +260,12 @@ function reportUserActivity() {
 window.showView = showView;
 window.showExportSuccess = showExportSuccess;
 document.addEventListener('click', event => { const trigger = event.target.closest('[data-view]'); if (trigger) { event.preventDefault(); showView(trigger.dataset.view); } });
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-reset-mobile-demo]')) {
+    const frame = content.querySelector('.mobile-showcase-screen iframe');
+    if (frame) frame.src = '../demo/SIPRO-movil-demostracion.html';
+  }
+});
 ['pointerdown', 'keydown', 'input'].forEach(eventName => document.addEventListener(eventName, reportUserActivity, { passive: true }));
 document.getElementById('logoutButton').addEventListener('click', logout);
 

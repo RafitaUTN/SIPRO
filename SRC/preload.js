@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   extendSession: () => ipcRenderer.invoke('auth:extend'),
   loadView: (view) => ipcRenderer.invoke('views:load', view),
   getDashboardStats: () => ipcRenderer.invoke('dashboard:stats'),
+  getMobileDownloadInfo: () => ipcRenderer.invoke('mobile:download-info'),
   getProductos: (options) => ipcRenderer.invoke('productos:list', options),
   getProductoByCodigo: (codigo) => ipcRenderer.invoke('productos:by-barcode', codigo),
   getCategorias: () => ipcRenderer.invoke('categorias:list'),

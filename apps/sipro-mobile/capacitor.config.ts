@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'SIPRO',
   webDir: 'dist',
   server: {
-    androidScheme: 'https'
+    androidScheme: process.env.SIPRO_LOCAL_DEBUG === '1' ? 'http' : 'https'
   }
 };
 

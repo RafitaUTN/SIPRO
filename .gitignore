@@ -34,3 +34,11 @@ Thumbs.db
 *.bak
 # Carpeta de VSCode
 .vscode/
+
+# Publicación móvil generada y claves privadas
+mobile-pages-output/
+*.jks
+*.keystore
+
+.sipro-local/
+*.p12

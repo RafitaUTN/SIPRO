@@ -42,7 +42,7 @@ const buildTimestampedName = (baseName) => {
 };
 
 // FUNCIÓN PARA CREAR VENTANA PRINCIPAL EN PANTALLA COMPLETA
-const createMainWindow = () => {
+const createMainWindow = (localSession = null) => {
   mainWindow = new BrowserWindow({
     width: 800,
     height: 600,
@@ -56,7 +56,16 @@ const createMainWindow = () => {
     },
   });
 
-  mainWindow.loadFile(path.join(__dirname, 'views/index.html'));
+  const initialLoad = mainWindow.loadFile(path.join(__dirname, 'views/index.html'));
+  if (localSession) {
+    initialLoad.then(async () => {
+      await mainWindow.webContents.executeJavaScript(
+        'sessionStorage.setItem("siproSession", ' + JSON.stringify(JSON.stringify(localSession)) + ')'
+      );
+      await mainWindow.loadFile(path.join(__dirname, 'views/panelPrincipal.html'));
+      await mainWindow.webContents.executeJavaScript("window.showView('movil')");
+    }).catch(error => console.error('[sesión local]', error.message));
+  }
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith('file://')) event.preventDefault();
@@ -121,9 +130,16 @@ const secureHandle = (channel, handler) => ipcMain.handle(channel, async (event,
 const scheduleIdleInstall = () => {
   lastUserActivity = Date.now();
   if (idleInstallTimer) clearInterval(idleInstallTimer);
-  idleInstallTimer = setInterval(() => {
+  idleInstallTimer = setInterval(async () => {
     const windowBusy = !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isLoadingMainFrame();
     if (!windowBusy && activeOperations === 0 && Date.now() - lastUserActivity >= UPDATE_IDLE_MS) {
+      let editing;
+      try {
+        editing = await mainWindow.webContents.executeJavaScript(
+          'Boolean(document.querySelector(".modal-overlay form, .modal-overlay input, .modal-overlay textarea, .modal-overlay select"))'
+        );
+      } catch { return; }
+      if (editing || activeOperations !== 0 || Date.now() - lastUserActivity < UPDATE_IDLE_MS) return;
       clearInterval(idleInstallTimer);
       idleInstallTimer = null;
       installUpdate();
@@ -150,12 +166,17 @@ secureHandle('auth:extend', async () => {
   return { expiresAt: currentSession.expiresAt };
 });
 secureHandle('views:load', async (_event, view) => {
-  const allowedViews = new Set(['productos.html', 'usuarios.html', 'registro.html']);
+  const allowedViews = new Set(['productos.html', 'usuarios.html', 'registro.html', 'movil.html']);
   if (!allowedViews.has(view)) throw new Error('Vista no permitida');
   const filePath = path.join(__dirname, 'views', view);
   return fs.promises.readFile(filePath, 'utf8');
 });
 secureHandle('dashboard:stats', async () => { requirePermission('reportes:read'); return productoModel.getDashboardStats(); });
+secureHandle('mobile:download-info', () => {
+  if (!currentSession) throw new Error('Inicia sesión para continuar.');
+  return { local: !app.isPackaged && process.env.SIPRO_LOCAL_AUTO_LOGIN === '1'
+    && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(process.env.SUPABASE_URL || '') };
+});
 secureHandle('productos:list', async (_event, options) => { requirePermission('productos:read'); return productoModel.getAllProductos(options); });
 secureHandle('productos:by-barcode', async (_event, codigo) => { requirePermission('productos:read'); if (typeof codigo !== 'string' || codigo.trim().length < 1 || codigo.length > 100) throw new Error('Código de barras inválido'); return productoModel.getProductoByCodigo(codigo.trim()); });
 secureHandle('categorias:list', async () => { requirePermission('productos:read'); return productoModel.getAllCategorias(); });
@@ -238,11 +259,21 @@ if (!squirrelStartup) app.whenReady().then(async () => {
       message: 'No se detectó conexión a Internet en este dispositivo, por favor verifica que tengas conexión.',
     });
   }
-  createMainWindow();
+  let localSession = null;
+  if (!app.isPackaged && process.env.SIPRO_LOCAL_AUTO_LOGIN === '1'
+      && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(process.env.SUPABASE_URL || '')) {
+    const user = await usuarioModel.validarLogin(process.env.SIPRO_LOCAL_EMAIL, process.env.SIPRO_LOCAL_PASSWORD);
+    if (!user) throw new Error('Las credenciales locales no son válidas.');
+    currentSession = { ...user, permisos: PERMISSIONS[user.rol] || [], expiresAt: Date.now() + SESSION_DURATION_MS };
+    localSession = currentSession;
+    delete process.env.SIPRO_LOCAL_PASSWORD;
+  }
+  createMainWindow(localSession);
 
   // 🔹 Verificar actualizaciones
   checkForUpdates({
     onUpdateReady: status => {
+      if (!status.simulation) scheduleIdleInstall();
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:ready', status);
     }
   });

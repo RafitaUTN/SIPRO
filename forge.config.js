@@ -8,8 +8,14 @@ module.exports = {
     icon: './SRC/assets/favicon.ico',
     ignore: [
       /^\/\.env(?:\..*)?$/,
-      /^\/CREDENCIALES_ACCESO\.md$/,
-      /^\/(?:\.git|\.github|AUDITORIA|IMPLEMENTACION|documentacion|scripts|supabase|tests)(?:\/|$)/,
+      /^\/CREDENCIALES_.*\.md$/,
+      /^\/BD_SUPABASE_PRODUCCION(?:\/|$)/,
+      /^\/(?:\.git|\.github|AUDITORIA|IMPLEMENTACION|IMPLEMENTACION_PRO|documentacion|patches|scripts|supabase|tests)(?:\/|$)/,
+      /^\/SRC\/firebase\/serviceAccountKey\.json$/,
+      /^\/script\.txt$/,
+      /^\/apps(?:\/|$)/,
+      /^\/SRC\/assets\/sipro-mobile-qr-local\.svg$/,
+      /^\/(?:docs|mobile-pages-output|\.sipro-local)(?:\/|$)/,
       /^\/(?:memoria\.md|PLAN_RECONSTRUCCION_SIPRO\.md)$/
     ],
   },

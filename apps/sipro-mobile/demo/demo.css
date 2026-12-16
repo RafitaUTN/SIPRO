@@ -1,0 +1,15 @@
+body.demo-page { background:#dce8e0; }
+.demo-page #root { width:min(100%,440px); min-height:100dvh; margin:0 auto; background:#f1f5f2; box-shadow:0 0 32px #17382e25; }
+.demo-page nav { left:50%; right:auto; transform:translateX(-50%); width:min(100%,440px); }
+.demo-page .fab.product-fab,.demo-page .fab.movement-fab { right:max(18px,calc((100vw - 440px)/2 + 18px)); }
+.demo-tools { position:fixed; top:22px; left:22px; width:195px; padding:15px; border-radius:14px; background:#f7faf8; color:#19483b; font:13px/1.45 system-ui,sans-serif; }
+.demo-tools p { margin:9px 0; }
+.demo-tools button,.demo-scan-actions button,.demo-scanner-panel > button:last-child { border:1px solid #b8c9bf; border-radius:9px; padding:10px; background:#fff; color:#19483b; font-weight:700; }
+@media (max-width:940px) { .demo-tools { display:none; } }
+.demo-scanner-overlay { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:16px; background:#102d24b0; }
+.demo-scanner-panel { width:min(100%,400px); max-height:90dvh; overflow:auto; display:grid; gap:12px; padding:20px; border-radius:18px; background:#f7faf8; color:#17382e; }
+.demo-scanner-panel h2,.demo-scanner-panel p { margin:0; }
+.demo-viewfinder { height:140px; display:grid; place-items:center; border:3px solid #176e53; border-radius:12px; background:#17382e; }
+.demo-bars { width:72%; height:65px; background:repeating-linear-gradient(90deg,#fff 0 3px,transparent 3px 6px,#fff 6px 8px,transparent 8px 13px,#fff 13px 17px,transparent 17px 20px); }
+.demo-scan-actions { display:flex; gap:8px; }
+.demo-scan-actions button { flex:1; }

@@ -1,0 +1,94 @@
+name: Publicar SIPRO móvil
+on:
+  push:
+    tags:
+      - 'mobile-v*'
+permissions:
+  contents: read
+concurrency:
+  group: sipro-mobile-release
+  cancel-in-progress: false
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build:
+    needs: validate
+    environment: production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Comprobar autorización de producción
+        env:
+          RELEASE_ENABLED: ${{ vars.SIPRO_PRODUCTION_RELEASE_ENABLED }}
+        run: |
+          test "$RELEASE_ENABLED" = true || { echo "::error::Publicación de producción deshabilitada."; exit 1; }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/sipro-mobile/package-lock.json
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Preparar Android
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^mobile-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "${GITHUB_REF_NAME#mobile-v}" = "$(node -p "require('./apps/sipro-mobile/package.json').version")"
+          echo "SIPRO_ANDROID_VERSION_NAME=${GITHUB_REF_NAME#mobile-v}" >> "$GITHUB_ENV"
+          echo "SIPRO_ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          sdkmanager 'platforms;android-37.0' 'build-tools;36.1.0'
+      - name: Preparar aplicación
+        working-directory: apps/sipro-mobile
+        run: |
+          npm ci
+          npm run android:sync
+      - name: Firmar APK
+        working-directory: apps/sipro-mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIPRO_ANDROID_KEYSTORE_BASE64 }}
+          SIPRO_ANDROID_STORE_PASSWORD: ${{ secrets.SIPRO_ANDROID_STORE_PASSWORD }}
+          SIPRO_ANDROID_KEY_ALIAS: ${{ secrets.SIPRO_ANDROID_KEY_ALIAS }}
+          SIPRO_ANDROID_KEY_PASSWORD: ${{ secrets.SIPRO_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          : "${KEYSTORE_BASE64:?Falta el almacén de firma}"
+          : "${SIPRO_ANDROID_STORE_PASSWORD:?Falta la contraseña}"
+          : "${SIPRO_ANDROID_KEY_ALIAS:?Falta el alias}"
+          : "${SIPRO_ANDROID_KEY_PASSWORD:?Falta la contraseña de la clave}"
+          export SIPRO_ANDROID_STORE_FILE="$RUNNER_TEMP/sipro-release.p12"
+          trap 'rm -f "$SIPRO_ANDROID_STORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIPRO_ANDROID_STORE_FILE"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p "$RUNNER_TEMP/sipro-apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/sipro-apk/SIPRO-Android.apk"
+      - name: Publicar descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/sipro-apk/SIPRO-Android.apk" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/sipro-apk/SIPRO-Android.apk" --verify-tag --prerelease --title "SIPRO móvil $SIPRO_ANDROID_VERSION_NAME" --notes "Aplicación Android de SIPRO."
+          fi
+      - name: Actualizar descarga directa y metadatos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          notes="<!-- sipro-mobile:version=$SIPRO_ANDROID_VERSION_NAME;code=$SIPRO_ANDROID_VERSION_CODE -->"
+          apk="$RUNNER_TEMP/sipro-apk/SIPRO-Android.apk"
+          if gh release view mobile-latest > /dev/null 2>&1; then
+            gh release upload mobile-latest "$apk" --clobber
+            gh release edit mobile-latest --notes "$notes"
+          else
+            gh release create mobile-latest "$apk" --target "$GITHUB_SHA" --prerelease --title "SIPRO móvil · descarga actual" --notes "$notes"
+          fi
