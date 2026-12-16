@@ -1,6 +1,6 @@
 # SIPRO
 
-Aplicación de escritorio para inventario, usuarios, movimientos de stock y reportes del Hotel El Silencio del Campo. Usa Electron Forge, Supabase Auth, PostgreSQL con RLS y ExcelJS.
+Aplicación de escritorio para inventario, usuarios, movimientos de stock y reportes del Hotel El Silencio del Campo. Usa Electron Forge, Supabase Auth, PostgreSQL con RLS y `fflate` para exportar reportes.
 
 ## Estado
 
@@ -64,6 +64,19 @@ git push origin v1.2.0
 El servicio público de actualización de Electron requiere que los releases sean accesibles públicamente. Si el código fuente debe permanecer privado, debe usarse un repositorio/canal público separado exclusivamente para binarios firmados.
 
 El workflow de keep-alive utiliza las variables públicas de repositorio `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`; no necesita ni admite la clave `service_role`.
+
+## Android (base inicial)
+
+La aplicación Android vive en `apps/sipro-mobile`. Es una aplicación React empaquetada con Capacitor, con identificador `com.hotelsilenciodelcampo.sipro`. Esta primera fase incluye inicio de sesión, sesión efímera, panel y consulta de productos, siempre bajo las políticas RLS ya existentes. No contiene claves administrativas ni operaciones de escritura.
+
+```powershell
+cd apps/sipro-mobile
+npm ci
+npm test
+npm run android:sync
+```
+
+Para generar un APK se necesita Android Studio con el Android SDK. El detalle de alcance y requisitos está en `apps/sipro-mobile/README.md`.
 
 ## Documentación
 
