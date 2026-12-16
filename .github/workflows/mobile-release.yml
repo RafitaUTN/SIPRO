@@ -59,6 +59,7 @@ jobs:
           SIPRO_ANDROID_STORE_PASSWORD: ${{ secrets.SIPRO_ANDROID_STORE_PASSWORD }}
           SIPRO_ANDROID_KEY_ALIAS: ${{ secrets.SIPRO_ANDROID_KEY_ALIAS }}
           SIPRO_ANDROID_KEY_PASSWORD: ${{ secrets.SIPRO_ANDROID_KEY_PASSWORD }}
+          SIPRO_ANDROID_CERT_SHA256: ${{ vars.SIPRO_ANDROID_CERT_SHA256 }}
         shell: bash
         run: |
           : "${KEYSTORE_BASE64:?Falta el almacén de firma}"
@@ -70,6 +71,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIPRO_ANDROID_STORE_FILE"
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+          bash ../../../scripts/verify-android-signature.sh app/build/outputs/apk/release/app-release.apk
           mkdir -p "$RUNNER_TEMP/sipro-apk"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/sipro-apk/SIPRO-Android.apk"
       - name: Publicar descarga

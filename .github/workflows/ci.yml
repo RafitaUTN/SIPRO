@@ -56,3 +56,24 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --no-daemon
+      - name: Validar firma Android sin publicar
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release-candidate/')
+        working-directory: apps/sipro-mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIPRO_ANDROID_KEYSTORE_BASE64 }}
+          SIPRO_ANDROID_STORE_PASSWORD: ${{ secrets.SIPRO_ANDROID_STORE_PASSWORD }}
+          SIPRO_ANDROID_KEY_ALIAS: ${{ secrets.SIPRO_ANDROID_KEY_ALIAS }}
+          SIPRO_ANDROID_KEY_PASSWORD: ${{ secrets.SIPRO_ANDROID_KEY_PASSWORD }}
+          SIPRO_ANDROID_CERT_SHA256: ${{ vars.SIPRO_ANDROID_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Falta la firma Android}"
+          : "${SIPRO_ANDROID_STORE_PASSWORD:?Falta la contraseña}"
+          : "${SIPRO_ANDROID_KEY_ALIAS:?Falta el alias}"
+          : "${SIPRO_ANDROID_KEY_PASSWORD:?Falta la contraseña de clave}"
+          export SIPRO_ANDROID_STORE_FILE="$RUNNER_TEMP/sipro-ci-signing.p12"
+          trap 'rm -f "$SIPRO_ANDROID_STORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIPRO_ANDROID_STORE_FILE"
+          ./gradlew :app:assembleRelease --no-daemon
+          bash ../../../scripts/verify-android-signature.sh app/build/outputs/apk/release/app-release.apk
