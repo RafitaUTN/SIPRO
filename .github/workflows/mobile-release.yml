@@ -36,6 +36,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Preparar SDK Android
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platforms;android-37.0 build-tools;36.1.0'
       - name: Preparar Android
         shell: bash
         run: |
@@ -43,7 +47,6 @@ jobs:
           test "${GITHUB_REF_NAME#mobile-v}" = "$(node -p "require('./apps/sipro-mobile/package.json').version")"
           echo "SIPRO_ANDROID_VERSION_NAME=${GITHUB_REF_NAME#mobile-v}" >> "$GITHUB_ENV"
           echo "SIPRO_ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          sdkmanager 'platforms;android-37.0' 'build-tools;36.1.0'
       - name: Preparar aplicación
         working-directory: apps/sipro-mobile
         run: |

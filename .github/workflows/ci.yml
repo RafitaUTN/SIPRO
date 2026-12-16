@@ -41,7 +41,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Preparar SDK Android
-        run: sdkmanager 'platforms;android-37.0' 'build-tools;36.1.0'
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platforms;android-37.0 build-tools;36.1.0'
       - name: Validar aplicación web
         working-directory: apps/sipro-mobile
         run: |
