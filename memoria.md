@@ -183,3 +183,12 @@ La prueba de integración se niega a operar contra URLs remotas. Las operaciones
 - Se añadió CI para cada push y pull request a `main`: instala desde lockfile, ejecuta contratos y exige `npm audit --omit=dev --audit-level=high` en verde. Las acciones de GitHub usadas por CI y release quedan fijadas a commits concretos.
 - GitHub quedó con alertas de Dependabot, actualizaciones de seguridad, secret scanning y protección de push activados; Dependabot revisará semanalmente dependencias npm y acciones.
 - Verificación local posterior: contrato 17/17, auditoría de producción sin vulnerabilidades altas/críticas y empaquetado Squirrel/ZIP correcto con Electron Forge 8 y Electron 45. No se publicó tag ni release.
+
+## Inicio de SIPRO móvil para Android
+
+- Se creó `apps/sipro-mobile`, aplicación React + Capacitor con identificador Android `com.hotelsilenciodelcampo.sipro`.
+- La primera fase es deliberadamente de solo lectura: autentica con Supabase Auth, valida el perfil activo SIPRO y consulta panel, productos y movimientos bajo las políticas RLS existentes. No hay migraciones, RPC, inserciones, actualizaciones ni eliminaciones desde el cliente móvil.
+- Solo se distribuye la URL y clave publicable de SIPRO; nunca una `service_role`. La sesión se mantiene únicamente en memoria (`persistSession: false`) hasta incorporar almacenamiento seguro nativo.
+- Al ir a primer plano o segundo plano, Capacitor inicia o detiene la renovación de token según la guía de Supabase para aplicaciones móviles.
+- Verificación local: contratos móviles 3/3, compilación Vite correcta, `cap add android` y `cap sync android` correctos, y auditoría de dependencias de producción sin vulnerabilidades altas ni críticas.
+- No se compiló APK porque el equipo no tiene Android Studio/Android SDK instalado. La base nativa Android quedó generada y lista para abrirse cuando se instale ese requisito.
