@@ -1,5 +1,5 @@
-const ExcelJS = require('exceljs');
 const { getSupabase } = require('./supabaseClient');
+const { writeXlsx } = require('../helpers/xlsxExport');
 const supabase = getSupabase();
 
 async function exportarProductosExcel(rutaArchivo) {
@@ -20,15 +20,7 @@ async function exportarProductosExcel(rutaArchivo) {
 
   if (error) throw error;
 
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet('Inventario');
-
-  // Congela encabezados y agrega autofiltro para una vista más profesional
-  sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  sheet.autoFilter = 'A1:F1';
-
-  // Encabezados
-  sheet.columns = [
+  const columns = [
     { header: 'Código de Barra', key: 'codigodebarra', width: 25 },
     { header: 'Nombre', key: 'nombre', width: 30 },
     { header: 'Categoria', key: 'categoria', width: 30 },
@@ -37,15 +29,8 @@ async function exportarProductosExcel(rutaArchivo) {
     { header: 'Stock Actual', key: 'stock', width: 15 }
   ];
 
-  sheet.getRow(1).eachCell(cell => {
-    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E90FF' } };
-    cell.alignment = { vertical: 'middle', horizontal: 'center' };
-    cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
-  });
-
   // Agregar filas de productos
-  productos.forEach(p => {
+  const rows = productos.map(p => {
     // Obtener nombre de categoría
     const nombreCategoria = p.sipro_categorias ? p.sipro_categorias.nombre : 'Sin categoría';
 
@@ -63,31 +48,26 @@ async function exportarProductosExcel(rutaArchivo) {
       });
     }
 
-    const row = sheet.addRow({
+    return {
       codigodebarra: p.codigodebarra,
       nombre: p.nombre,
       categoria: nombreCategoria,
       entradas: entradas,
       salidas: salidas,
-      stock: p.stock
-    });
-
-    // Colorear stock
-    let fillColor = '';
-    if (p.stock <= p.stock_minimo) fillColor = 'FF6347';
-    else if (p.stock <= p.stock_minimo + 5) fillColor = 'FFD700';
-    else fillColor = '90EE90';
-
-    row.getCell('stock').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillColor } };
-
-    row.eachCell(cell => {
-      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
-      cell.alignment = { horizontal: 'center' };
-    });
+      stock: p.stock,
+      stock_minimo: p.stock_minimo
+    };
   });
 
-  // Guardar archivo en la ruta proporcionada
-  await workbook.xlsx.writeFile(rutaArchivo);
+  await writeXlsx(rutaArchivo, {
+    sheetName: 'Inventario', columns, rows,
+    styleForCell: (key, row) => {
+      if (key !== 'stock') return 2;
+      if (row.stock <= row.stock_minimo) return 3;
+      if (row.stock <= row.stock_minimo + 5) return 4;
+      return 5;
+    }
+  });
   console.log(`✅ Inventario generado en: ${rutaArchivo}`);
   return rutaArchivo;
 }

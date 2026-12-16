@@ -174,3 +174,11 @@ La prueba de integración se niega a operar contra URLs remotas. Las operaciones
 - Validación: contrato 15/15, `npm audit` sin vulnerabilidades, empaquetado Squirrel/ZIP correcto y recorridos Electron de desarrollo y empaquetado (stock, extender sesión y cerrar sesión) sin errores de renderer.
 - Commit funcional publicado: `a0569a9` (`feat: extender sesión inactiva y ajustar stock`). Release pública `v1.2.4`: `https://github.com/RafitaUTN/SIPRO/releases/tag/v1.2.4`.
 - Workflow de release en verde: `https://github.com/RafitaUTN/SIPRO/actions/runs/34541869830`; incluye pruebas, empaquetado y publicación de `RELEASES`, instalador, paquete Squirrel y ZIP.
+
+## Endurecimiento posterior a la auditoría de diciembre de 2026
+
+- Sin crear una release ni alterar producción, se retiró `server.js`: era una API Express histórica que no iniciaba Electron, apuntaba a contratos obsoletos y mantenía dependencias innecesarias.
+- Los reportes de inventario y movimientos conservan archivos `.xlsx`, filtros, encabezados, congelado de fila y estilo de stock; ahora se generan con `fflate`, sin ExcelJS ni su cadena vulnerable de archivado.
+- Se actualizaron el cliente Supabase y las herramientas de empaquetado a versiones actuales compatibles. La auditoría de dependencias de producción no reporta vulnerabilidades altas ni críticas; quedan seis avisos moderados en Squirrel, sin corrección compatible disponible en su cadena actual.
+- Se añadió CI para cada push y pull request a `main`: instala desde lockfile, ejecuta contratos y exige `npm audit --omit=dev --audit-level=high` en verde. Las acciones de GitHub usadas por CI y release quedan fijadas a commits concretos.
+- Verificación local posterior: contrato 17/17, auditoría de producción sin vulnerabilidades altas/críticas y empaquetado Squirrel/ZIP correcto con Electron Forge 8 y Electron 45. No se publicó tag ni release.

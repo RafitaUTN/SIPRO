@@ -77,6 +77,15 @@ test('ningún secreto de servicio se usa en el runtime de la aplicación', () =>
   assert.match(forge, /supabase/);
 });
 
+test('el runtime no conserva la API Express histórica ni sus dependencias vulnerables', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(fs.existsSync(path.join(root, 'server.js')), false);
+  assert.equal(pkg.dependencies.express, undefined);
+  assert.equal(pkg.dependencies.exceljs, undefined);
+  assert.equal(pkg.dependencies.fflate, '^0.8.4');
+  assert.equal(pkg.devDependencies.electron, '^45.7.0');
+});
+
 test('la distribución usa identidad visual propia y el keep-alive ejecuta SELECT 1 cada seis horas', () => {
   const forge = read('forge.config.js');
   const main = read('SRC/index.js');

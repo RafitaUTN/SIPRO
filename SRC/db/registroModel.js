@@ -1,5 +1,6 @@
 // db/registroModel.js - Adaptado para Supabase
 const { getSupabase } = require('./supabaseClient');
+const { writeXlsx } = require('../helpers/xlsxExport');
 const supabase = getSupabase();
 const normalizarBusqueda = value => String(value || '').replace(/[,().%]/g, ' ').trim().slice(0, 100);
 
@@ -47,15 +48,7 @@ const getAllMovimientos = async (options = {}) => {
 
 // Exportar a Excel
 const exportarExcelMovimientos = async (rutaArchivo, movimientos) => {
-  const ExcelJS = require('exceljs');
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet('Movimientos');
-
-  // Congela encabezados y permite filtrar columnas
-  sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  sheet.autoFilter = 'A1:G1';
-
-  sheet.columns = [
+  const columns = [
     { header: 'ID', key: 'id', width: 10 },
     { header: 'Código de Barra', key: 'codigodebarra', width: 20 },
     { header: 'Producto', key: 'producto', width: 30 },
@@ -65,14 +58,7 @@ const exportarExcelMovimientos = async (rutaArchivo, movimientos) => {
     { header: 'Fecha', key: 'fecha', width: 25 },
   ];
 
-  sheet.getRow(1).eachCell(cell => {
-    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E90FF' } };
-    cell.alignment = { vertical: 'middle', horizontal: 'center' };
-  });
-
-  movimientos.forEach(m => {
-    sheet.addRow({
+  const rows = movimientos.map(m => ({
       id: m.id,
       codigodebarra: m.codigodebarra || '-',
       producto: m.producto,
@@ -80,10 +66,9 @@ const exportarExcelMovimientos = async (rutaArchivo, movimientos) => {
       tipo_movimiento: m.tipo_movimiento,
       cantidad: m.cantidad,
       fecha: new Date(m.fecha).toLocaleString(),
-    });
-  });
+  }));
 
-  await workbook.xlsx.writeFile(rutaArchivo);
+  await writeXlsx(rutaArchivo, { sheetName: 'Movimientos', columns, rows });
   return rutaArchivo;
 };
 module.exports = { getAllMovimientos, exportarExcelMovimientos };

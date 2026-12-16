@@ -4,7 +4,7 @@ Aplicación de escritorio para inventario, usuarios, movimientos de stock y repo
 
 ## Estado
 
-- Versión actual: `1.2.1`.
+- Versión publicada actual: `1.2.4`.
 - Renderer aislado: `nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`.
 - Acceso a datos solo mediante IPC permitido y validado.
 - Autenticación con Supabase Auth; no se almacenan contraseñas en tablas de la aplicación.
@@ -12,7 +12,7 @@ Aplicación de escritorio para inventario, usuarios, movimientos de stock y repo
 - Objetos de base aislados con prefijo `sipro_` para convivir con otras aplicaciones.
 - Movimientos de stock atómicos mediante `sipro_ajustar_stock`.
 - Instalador Windows y ZIP mediante Electron Forge.
-- Publicación por tags y GitHub Releases mediante GitHub Actions.
+- Publicación por tags y GitHub Releases mediante GitHub Actions; validación en cada push o pull request a `main`.
 - Keep-alive de Supabase cada seis horas mediante `.github/workflows/supabase-keepalive.yml`, validando que `SELECT 1` responda `1`.
 - Icono propio en ejecutable, instalador, ventana y acceso directo de Windows.
 
@@ -46,7 +46,7 @@ Las pruebas de integración se niegan a ejecutarse si `SUPABASE_URL` no es local
 - Endurecimiento posterior al asesor: `supabase/migrations/20260904070203_harden_sipro_advisor_findings.sql`
 - Función administrativa: `supabase/functions/sipro-admin-users`
 
-El esquema incluye productos, categorías, perfiles SIPRO y movimientos. La facturación recuperada se mantiene fuera del producto hasta definir reglas fiscales y de negocio.
+El esquema incluye productos, categorías, perfiles SIPRO y movimientos. La facturación recuperada se mantiene fuera del producto hasta definir reglas fiscales y de negocio. El servidor Express histórico fue retirado: no era parte del runtime de escritorio ni del contrato SIPRO.
 
 La versión distribuible lleva únicamente la URL y la clave publicable del proyecto de producción `ndrcwqcqtymcjhkcscdp`. Los archivos `.env` se reservan para desarrollo y no pueden cambiar el destino de una aplicación empaquetada.
 
